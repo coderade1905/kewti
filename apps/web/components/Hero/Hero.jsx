@@ -17,7 +17,10 @@ async function getWeeklyDownloads(packageName) {
   try {
     const response = await fetch(
       `https://api.npmjs.org/downloads/point/last-week/${encodeURIComponent(packageName)}`,
-      { next: { revalidate: 3600 } } // Cache data for 1 hour
+      {
+        next: { revalidate: 3600 }, // Cache data for 1 hour
+        signal: AbortSignal.timeout(3000),
+      }
     );
 
     if (!response.ok) {

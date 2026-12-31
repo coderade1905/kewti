@@ -4,7 +4,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3000",
+    "dev": "RAYON_NUM_THREADS=2 NODE_OPTIONS=--max-old-space-size=2048 next dev -p 3000",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

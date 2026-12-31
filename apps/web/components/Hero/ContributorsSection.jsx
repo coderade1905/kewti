@@ -27,7 +27,8 @@ export default function ContributorsRow() {
 
       // 1. Fetch initial list of contributors
       const res = await fetch(
-        `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contributors?per_page=${PER_PAGE}&page=${pageNum}`
+        `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contributors?per_page=${PER_PAGE}&page=${pageNum}`,
+        { signal: AbortSignal.timeout(3000) }
       );
       if (!res.ok) throw new Error("Failed to fetch GitHub contributors");
 

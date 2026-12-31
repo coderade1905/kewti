@@ -899,14 +899,28 @@ export default function BrowseFonts(): JSX.Element {
                               {/* Card Header */}
                               <div className="mb-4 flex min-w-0 items-start justify-between gap-3 border-b border-neutral-800/60 pb-3">
                                 <div className="min-w-0">
-                                  <h3
-                                    onClick={() =>
-                                      handleSelectFont(font)
-                                    }
-                                    className="min-w-0 cursor-pointer break-words text-lg font-semibold text-white transition-colors hover:text-orange-500"
-                                  >
-                                    {font.title}
-                                  </h3>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <h3
+                                      onClick={() =>
+                                        handleSelectFont(font)
+                                      }
+                                      className="min-w-0 cursor-pointer break-words text-lg font-semibold text-white transition-colors hover:text-orange-500"
+                                    >
+                                      {font.title}
+                                    </h3>
+                                    <Link
+                                      href={`/fonts/${font.name
+                                        .toLowerCase()
+                                        .trim()
+                                        .replace(/['’]/g, "")
+                                        .replace(/[^a-z0-9]+/g, "-")
+                                        .replace(/^-+|-+$/g, "")}`}
+                                      className="rounded border border-neutral-800 px-1.5 py-0.5 text-[10px] font-medium text-neutral-400 transition-colors hover:border-orange-500/60 hover:text-orange-400"
+                                      title={`View ${font.title} font page`}
+                                    >
+                                      Page
+                                    </Link>
+                                  </div>
 
                                   {font.createdBy && (
                                     <p className="mt-1 break-words text-xs text-neutral-400">

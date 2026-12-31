@@ -4,7 +4,7 @@
     "private":  true,
     "scripts":  {
                     "build":  "next build",
-                    "dev":  "next dev --port 3001",
+                    "dev":  "RAYON_NUM_THREADS=2 NODE_OPTIONS=--max-old-space-size=2048 next dev --port 3001",
                     "start":  "next start",
                     "types:check":  "fumadocs-mdx \u0026\u0026 next typegen \u0026\u0026 tsc --noEmit",
                     "postinstall":  "fumadocs-mdx",

@@ -135,6 +135,10 @@
         {
           "path": "components/kewti-inputs/transliterate.ts",
           "target": "src/kewti/ui/kewti-inputs/transliterate.ts"
+        },
+        {
+          "path": "components/kewti-inputs/tinyasr.ts",
+          "target": "src/kewti/ui/kewti-inputs/tinyasr.ts"
         }
       ]
     },

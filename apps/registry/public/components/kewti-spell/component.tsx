@@ -358,11 +358,11 @@ export function KewtiSpell({
   const clonedChild = React.cloneElement(child, {
     ref: (node: HTMLInputElement | HTMLTextAreaElement | null) => {
       childRef.current = node
-      const { ref } = child as any
-      if (typeof ref === "function") {
-        ref(node)
-      } else if (ref && typeof ref === "object" && "current" in ref) {
-        ref.current = node
+      const childRefProp = (child.props as { ref?: React.Ref<HTMLInputElement | HTMLTextAreaElement> }).ref
+      if (typeof childRefProp === "function") {
+        childRefProp(node)
+      } else if (childRefProp && typeof childRefProp === "object" && "current" in childRefProp) {
+        childRefProp.current = node
       }
     },
     onChange: (

@@ -216,14 +216,14 @@ Some letters in Amharic share identical or similar pronunciations. When typing t
 
 ## Voice Dictation
 
-Click the microphone icon to start dictation.
+Click the microphone icon to start Amharic voice dictation.
 
-- Uses the browser's Speech Recognition API.
-- Dictation language is **Amharic (`am-ET`)**.
-- Speech is appended to the existing input.
+- Powered by **Telegram's TinyASR Amharic** model (`TelegramMessenger/TinyASR` on Hugging Face) running 100% locally in the browser via WebAssembly.
+- **One-time download:** On first use, the quantized Amharic speech model (~37 MB) and Silero VAD (~1.9 MB) are downloaded and cached in your browser (`Cache API`), so subsequent recordings start instantly with no audio leaving your device.
+- Speech is appended to the existing input in real time.
 - Recording can be stopped at any time.
 
-If speech recognition isn't supported by the browser, the microphone button is automatically hidden.
+If WebAssembly, Web Workers, or microphone access isn't supported by the browser, the microphone button is automatically hidden.
 
 ---
 
@@ -240,6 +240,7 @@ If speech recognition isn't supported by the browser, the microphone button is a
 | `placeholder` | `string` | — | Placeholder text. |
 | `spellCheck` | `boolean` | `false` | When `true`, enables Amharic spell checking via `KewtiSpell`. |
 | `showVoiceInput` | `boolean` | `false` | Shows or hides the voice input button. |
+| `voiceModelUrl` | `string` | TinyASR Hugging Face URL | Optional custom URL for the TinyASR Amharic `.tzf.gz` model file. |
 | `disabled` | `boolean` | `false` | Disables editing, language switching, and voice input. |
 | `className` | `string` | — | Additional classes for the outer container. |
 | `inputClassName` | `string` | — | Additional classes for the input or textarea. |
@@ -252,12 +253,13 @@ All standard HTML input or textarea props are also supported.
 
 ## Browser Support
 
-Voice dictation relies on the browser's Speech Recognition API (`SpeechRecognition` or `webkitSpeechRecognition`).
+Voice dictation runs **TinyASR** in a Web Worker using WebAssembly, `DecompressionStream("gzip")`, and the Web Audio API (`getUserMedia` + `AudioContext`).
 
 Supported browsers include:
 
-- Chrome
-- Microsoft Edge
-- Other Chromium-based browsers
+- Chrome / Chromium (80+)
+- Microsoft Edge (80+)
+- Firefox (113+)
+- Safari (16.4+)
 
-Browsers without speech recognition support automatically hide the microphone button.
+Browsers without WebAssembly, Web Workers, or microphone support automatically hide the microphone button.

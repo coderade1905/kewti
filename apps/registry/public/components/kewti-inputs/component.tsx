@@ -2,8 +2,9 @@
 
 import * as React from "react"
 import { transliterate } from "./transliterate"
-import { Mic, StopCircle } from "lucide-react"
+import { Loader2, Mic, StopCircle } from "lucide-react"
 import { KewtiSpell } from "../kewti-spell/component"
+import { isTinyAsrSupported, TinyAsrRecognizer } from "./tinyasr"
 
 export interface KewtiInputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement> &
@@ -25,15 +26,10 @@ export interface KewtiInputProps extends Omit<
   inputClassName?: string
   defaultLanguage?: "am" | "en"
   showVoiceInput?: boolean
+  /** Optional custom URL for the TinyASR Amharic model (.tzf.gz) */
+  voiceModelUrl?: string
   /** When true, wraps the input with KewtiSpell */
   spellCheck?: boolean
-}
-
-declare global {
-  interface Window {
-    webkitSpeechRecognition: any
-    SpeechRecognition: any
-  }
 }
 
 export const KewtiInput = React.forwardRef<
@@ -54,6 +50,7 @@ export const KewtiInput = React.forwardRef<
       disabled = false,
       onKeyDown,
       showVoiceInput = false,
+      voiceModelUrl,
       spellCheck = false,
       ...props
     },
@@ -68,9 +65,13 @@ export const KewtiInput = React.forwardRef<
     const [selectedIndex, setSelectedIndex] = React.useState(0)
     const [language, setLanguage] = React.useState<"am" | "en">(defaultLanguage)
     const [speechSupported, setSpeechSupported] = React.useState(true)
-    const [listening, setListening] = React.useState(false)
+    const [voiceStatus, setVoiceStatus] = React.useState<
+      "idle" | "loading" | "listening" | "error"
+    >("idle")
+    const [modelProgress, setModelProgress] = React.useState<number | null>(null)
+    const listening = voiceStatus === "listening"
 
-    const recognitionRef = React.useRef<any>(null)
+    const recognitionRef = React.useRef<TinyAsrRecognizer | null>(null)
     const inputRef = React.useRef<
       HTMLTextAreaElement | HTMLInputElement | null
     >(null)
@@ -102,6 +103,11 @@ export const KewtiInput = React.forwardRef<
       onValueChange?.(newValue)
     }
 
+    const updateValueRef = React.useRef(updateValue)
+    React.useEffect(() => {
+      updateValueRef.current = updateValue
+    })
+
     // --- Cursor helpers -------------------------------------------------
     const getSelectionStart = () => {
       const el = inputRef.current
@@ -110,6 +116,10 @@ export const KewtiInput = React.forwardRef<
 
     const getTextBeforeCursor = () => currentValue.slice(0, getSelectionStart())
     const getTextAfterCursor = () => currentValue.slice(getSelectionStart())
+
+    const setInputValueRef = React.useRef<
+      (nextValue: string, cursorPos?: number) => void
+    >(() => {})
 
     const suppressNextChangeRef = React.useRef(false)
 
@@ -131,6 +141,7 @@ export const KewtiInput = React.forwardRef<
       suppressNextChangeRef.current = true
       const nativeEvent = new Event("input", { bubbles: true })
       el.dispatchEvent(nativeEvent)
+      suppressNextChangeRef.current = false
       onChange?.(
         nativeEvent as unknown as React.ChangeEvent<
           HTMLTextAreaElement | HTMLInputElement
@@ -145,51 +156,50 @@ export const KewtiInput = React.forwardRef<
     }
 
     React.useEffect(() => {
+      setInputValueRef.current = setInputValue
+    })
+
+    React.useEffect(() => {
       if (typeof window === "undefined") return
 
-      const SpeechRecognition =
-        window.SpeechRecognition || window.webkitSpeechRecognition
-
-      if (!SpeechRecognition) {
+      if (!isTinyAsrSupported()) {
         setSpeechSupported(false)
         return
       }
 
-      const recognition = new SpeechRecognition()
-      recognition.lang = "am-ET"
-      recognition.continuous = true
-      recognition.interimResults = true
+      const recognizer = new TinyAsrRecognizer({
+        lang: "am",
+        modelUrl: voiceModelUrl,
+        onStatusChange: (status) => {
+          setVoiceStatus(status)
+          if (status !== "loading") {
+            setModelProgress(null)
+          }
+        },
+        onProgress: (loaded, total) => {
+          if (total > 0) {
+            setModelProgress(Math.round((loaded / total) * 100))
+          }
+        },
+        onTranscript: (transcript) => {
+          if (!transcript) return
+          const prefix = textBeforeRecordingRef.current
+          const newValue =
+            prefix + (prefix && !prefix.endsWith(" ") ? " " : "") + transcript
+          setInputValueRef.current(newValue, newValue.length)
+        },
+        onError: (err) => {
+          console.error("TinyASR error:", err)
+        },
+      })
 
-      recognition.onstart = () => {
-        setListening(true)
-        textBeforeRecordingRef.current = valueRef.current
+      recognitionRef.current = recognizer
+
+      return () => {
+        recognizer.destroy()
+        recognitionRef.current = null
       }
-
-      recognition.onend = () => {
-        setListening(false)
-      }
-
-      recognition.onerror = (e: any) => {
-        console.error("Speech error:", e)
-        setListening(false)
-      }
-
-      recognition.onresult = (event: any) => {
-        let transcript = ""
-
-        for (let i = 0; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript
-        }
-
-        const prefix = textBeforeRecordingRef.current
-        const newValue =
-          prefix + (prefix && !prefix.endsWith(" ") ? " " : "") + transcript
-
-        updateValue(newValue)
-      }
-
-      recognitionRef.current = recognition
-    }, [isControlled, onValueChange])
+    }, [voiceModelUrl])
 
     // Auto-expand logic for textarea
     React.useEffect(() => {
@@ -201,11 +211,19 @@ export const KewtiInput = React.forwardRef<
       }
     }, [currentValue, variant])
 
-    const toggleRecording = () => {
-      if (listening) {
-        recognitionRef.current?.stop()
-      } else {
-        recognitionRef.current?.start()
+    const toggleRecording = async () => {
+      const recognizer = recognitionRef.current
+      if (!recognizer) return
+
+      if (voiceStatus === "listening") {
+        recognizer.stop()
+      } else if (voiceStatus !== "loading") {
+        textBeforeRecordingRef.current = valueRef.current
+        try {
+          await recognizer.start()
+        } catch (err) {
+          console.error("TinyASR start error:", err)
+        }
       }
     }
 
@@ -413,6 +431,31 @@ export const KewtiInput = React.forwardRef<
 
     return (
       <div className={containerClasses} style={style}>
+        {voiceStatus === "loading" && (
+          <div
+            className="absolute right-2 left-2 z-50 rounded-xl border bg-popover px-3 py-2 text-xs shadow-lg"
+            style={{ bottom: "calc(100% + 8px)" }}
+            role="status"
+            aria-live="polite"
+          >
+            <div className="flex items-center justify-between gap-2 font-medium text-popover-foreground">
+              <span>Downloading Amharic speech model (TinyASR)...</span>
+              <span className="font-mono text-orange-500">
+                {modelProgress !== null ? `${modelProgress}%` : "Preparing..."}
+              </span>
+            </div>
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-orange-500 transition-all duration-150"
+                style={{ width: `${modelProgress ?? 10}%` }}
+              />
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Downloads once (~37 MB) and caches locally in your browser.
+            </p>
+          </div>
+        )}
+
         {options.length > 0 && language === "am" && (
           <div
             className="absolute left-4 z-50 flex max-w-[calc(100%-2rem)] animate-in flex-wrap items-center gap-1 overflow-auto rounded-xl border bg-popover px-2 py-1.5 shadow-lg fade-in slide-in-from-bottom-2"
@@ -479,12 +522,21 @@ export const KewtiInput = React.forwardRef<
             <button
               type="button"
               onClick={toggleRecording}
-              disabled={disabled}
+              disabled={disabled || voiceStatus === "loading"}
               className={ghostButtonClassNames}
               style={{ display: showVoiceInput === true ? "flex" : "none" }}
+              title={
+                voiceStatus === "loading"
+                  ? `Loading TinyASR Amharic model${modelProgress !== null ? ` (${modelProgress}%)` : "..."}`
+                  : listening
+                    ? "Stop Amharic voice input"
+                    : "Start Amharic voice input (TinyASR)"
+              }
             >
-              {listening ? (
-                <StopCircle className="h-5 w-5 text-red-500" />
+              {voiceStatus === "loading" ? (
+                <Loader2 className="h-5 w-5 animate-spin text-orange-500" />
+              ) : listening ? (
+                <StopCircle className="h-5 w-5 animate-pulse text-red-500" />
               ) : (
                 <Mic className="h-5 w-5" />
               )}

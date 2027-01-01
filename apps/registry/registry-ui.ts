@@ -62,7 +62,11 @@ export const uiRegistry: RegistryItem[] = [
     description: "Phonetic Amharic input with real-time Latin-to-Ge'ez transliteration, voice dictation, Kebele/TIN formatting, and fuzzy spellchecking.",
     dependencies: ["lucide-react", "fuse.js"],
     registryDependencies: ["spell"],
-    files: ["kewti-inputs/component.tsx", "kewti-inputs/transliterate.ts"],
+    files: [
+      "kewti-inputs/component.tsx",
+      "kewti-inputs/transliterate.ts",
+      "kewti-inputs/tinyasr.ts",
+    ],
   },
   {
     name: "numerals",

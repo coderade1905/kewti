@@ -367,7 +367,7 @@ function computeAudioLevel(pcm: Float32Array): number {
   if (pcm.length === 0) return 0
   let sum = 0
   for (let i = 0; i < pcm.length; i++) {
-    const sample = pcm[i]
+    const sample = pcm[i] ?? 0
     sum += sample * sample
   }
   const rms = Math.sqrt(sum / pcm.length)

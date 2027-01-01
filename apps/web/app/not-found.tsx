@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: '404 - Page Not Found',
-  description: 'The documentation page you requested could not be found.',
+  description: 'The page you requested could not be found.',
   robots: {
     index: false,
     follow: true,
@@ -235,7 +235,7 @@ export default function NotFound() {
           viewBox="0 0 360 190"
           className="mx-auto h-auto w-full max-w-[360px] text-foreground"
           role="img"
-          aria-label="Kewti logo scanning documents, shrugging, and finding nothing"
+          aria-label="Kewti logo scanning the place, shrugging, and finding nothing"
         >
           <defs>
             {/* Volumetric orange scanner cone gradient */}
@@ -457,7 +457,7 @@ export default function NotFound() {
       </h1>
 
       <p className="mt-3 max-w-md text-sm text-fd-muted-foreground sm:text-base">
-        Kewti scanned the docs and came up empty. This page doesn&apos;t exist
+        Kewti scanned the place and came up empty. This page doesn&apos;t exist
         or may have moved.
       </p>
 
